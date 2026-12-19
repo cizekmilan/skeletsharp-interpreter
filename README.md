@@ -1,40 +1,27 @@
-# 🧮 SkeletSharp Interpreter
+# 🧮 SkeletSharp – Minimal WHILE Language Interpreter
 
-> Educational interpreter for a minimal skeleton/while language. The project turns a tiny set of primitive commands into a working console interpreter, making it possible to observe how arithmetic, comparison, and control flow can emerge from almost nothing: variable increment, variable decrement, and `while x <> 0 do ... end` loops.
+> Educational interpreter for a minimal WHILE language inspired by computability theory, implemented in C# and .NET 10.
 
 # 🎯 Overview
 
-SkeletSharp is a small interpreter for a deliberately minimal programming language inspired by computability theory.
+SkeletSharp uses three core operations – increment (`incr`), decrement (`decr`), and conditional repetition (`while x <> 0 do ... end`). The same operations appear in Bare Bones, a teaching language used in introductory computer science.
 
-The language is built around a tiny instruction set:
+The interpreter adds `input` and `output` for console interaction. A preprocessor expands `clear` and assignment into the three core operations.
 
-* increment a variable
-* decrement a variable
-* repeat a block while a variable is non-zero
-* read input values
-* write output values
+A WHILE language over natural numbers is a classic model of computation. Given unbounded natural numbers and execution time, it can compute the same partial functions as a Turing machine. SkeletSharp uses `UInt32` values, so its range is finite.
 
-At first glance, such a language looks almost too small to be useful. That is exactly the point of the project.
+The examples show how to build arithmetic and comparisons from the core operations.
 
-In theoretical computer science, very small formal languages are often used to study what can be computed, independently of the conveniences provided by real-world programming languages. A `while` language over natural numbers is a classic model of computation. With unbounded variables and unbounded execution time, it can express the same class of computable functions as other universal computation models such as Turing machines.
-
-This project demonstrates that idea in a practical and inspectable way:
-
-* there are no arithmetic operators in the core language
-* addition is built from repeated `incr`
-* subtraction is built from repeated `decr`
-* multiplication is built from repeated addition
-* factorial, exponentiation, integer division, modulo, and comparisons are composed from the same basic operations
-
-The goal is not to create a production programming language. The goal is to make the mechanics of computation visible.
+* Addition uses repeated increments.
+* Subtraction uses repeated decrements, stopping at zero.
+* Multiplication uses repeated addition.
+* Factorial, exponentiation, integer division, modulo, and comparisons combine these techniques.
 
 # 📚 Source Material
 
-The project is based on the skeleton programming language described in the Czech university study text:
+SkeletSharp implements the language described in the Czech university study text *Vyčíslitelnost a složitost 2* by Viktor Pavliska (University of Ostrava, 2004).
 
-> Viktor Pavliska, *Vyčíslitelnost a složitost 2*, Ostrava University, 2004.
-
-The most relevant part is chapter [4.1 Skeletový programovací jazyk](https://web.osu.cz/~Habiballa/opory/xvys2.pdf#page=57), followed by sections on partial recursive functions and functions programmable in the skeleton language.
+In [section 4.1, *Skeletový programovací jazyk*](https://web.osu.cz/~Habiballa/opory/xvys2.pdf#page=57), Pavliska defines the three core operations and shows how to express `clear` and assignment as macros. The programming exercise at the end of the section suggests adding `input` and `output`.
 
 # 🧠 Language Model
 
@@ -55,7 +42,7 @@ end
 
 Variables store non-negative integer values.
 
-If a variable is used before it is explicitly assigned or read from input, the interpreter creates it automatically with a random initial value. This behavior is useful for demonstrating the formal skeleton language style, but it is also one of the current implementation limitations.
+If a variable is used before it is explicitly assigned or read from input, the interpreter creates it automatically with a random initial value. Initialize variables with `clear`, assignment, or `input` for reproducible results.
 
 ## Comments
 
@@ -156,7 +143,7 @@ There is currently no `include` mechanism, so modules are examples of reusable b
 
 ```text
 /
-├── Interpreter.cs                 # Executes preprocessed skeleton source code
+├── Interpreter.cs                 # Executes preprocessed WHILE source code
 ├── Lexer.cs                       # Converts source text into tokens
 ├── Preprocessor.cs                # Expands clear and assignment into core code
 ├── RuntimeValue.cs                # Runtime value representation

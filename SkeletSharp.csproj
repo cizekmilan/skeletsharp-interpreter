@@ -10,7 +10,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <Authors>Milan Cizek</Authors>
-    <Description>Skeleton language interpreter with a built-in preprocessor.</Description>
+    <Description>Educational interpreter for a minimal WHILE language with a built-in preprocessor.</Description>
     <Version>1.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
