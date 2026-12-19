@@ -196,12 +196,7 @@ There is currently no `include` mechanism, so modules are examples of reusable b
 
 The project has no runtime NuGet dependencies.
 
-The test project uses:
-
-* `xunit.v3`
-* `Microsoft.NET.Test.Sdk`
-* `xunit.runner.visualstudio`
-* `coverlet.collector`
+The test project uses `xunit.v3` with Microsoft.Testing.Platform. The repository selects this runner in `global.json`.
 
 # 🏗️ Build
 
