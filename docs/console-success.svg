@@ -10,7 +10,7 @@
 
   <g font-family="Consolas, monospace" font-size="18">
     <text x="26" y="74" fill="#58a6ff">PS&gt;</text>
-    <text x="66" y="74" fill="#c9d1d9">dotnet run --project SkeletSharp.csproj -- addition.skl -c</text>
+    <text x="66" y="74" fill="#c9d1d9">dotnet run --project SkeletSharp.csproj -- examples/addition.skl -c</text>
 
     <text x="26" y="114" fill="#d29922"># Function: addition left + right</text>
     <text x="26" y="140" fill="#d29922"># Inputs: left, right</text>

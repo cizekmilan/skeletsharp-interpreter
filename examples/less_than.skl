@@ -16,7 +16,8 @@ end
 clear result
 
 while rightRemainder <> 0 do
-  decr rightRemainder
+  # A positive remainder means left < right, regardless of its size.
+  clear rightRemainder
   incr result
 end
 

@@ -47,7 +47,7 @@ public class PreprocessorTests
         string output = preprocessor.Preprocessed;
 
         Assert.Contains("while x<> 0 do", output);
-        Assert.DoesNotContain("while x<> 0 do\r\n    decr x", output);
+        Assert.DoesNotContain("while x<> 0 do\n    decr x", output.ReplaceLineEndings("\n"));
         Assert.Contains("incr x", output);
     }
 

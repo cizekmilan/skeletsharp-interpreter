@@ -3,7 +3,7 @@ using System;
 namespace SkeletSharp
 {
     /// <summary>
-    /// Základní výjimka pro chyby vzniklé při zpracování skeletového programu.
+    /// Základní výjimka pro chyby vzniklé při zpracování programu WHILE.
     /// </summary>
     public abstract class SkeletonException : Exception
     {
@@ -41,6 +41,11 @@ namespace SkeletSharp
     /// </summary>
     public class SkeletonRuntimeException : SkeletonException
     {
+        public SkeletonRuntimeException(string message, SourcePosition position)
+            : base($"{message} line: {position.Line}, column: {position.Column}")
+        {
+        }
+
         public SkeletonRuntimeException(string message)
             : base(message)
         {

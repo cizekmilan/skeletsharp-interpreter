@@ -10,15 +10,15 @@
 
   <g font-family="Consolas, monospace" font-size="18">
     <text x="26" y="74" fill="#58a6ff">PS&gt;</text>
-    <text x="66" y="74" fill="#c9d1d9">dotnet run --project SkeletSharp.csproj -- while.syntax-error.skl -c</text>
+    <text x="66" y="74" fill="#c9d1d9">dotnet run --project SkeletSharp.csproj -- invalid.skl -l</text>
 
-    <text x="26" y="114" fill="#d29922"># While test: intentionally invalid loop header</text>
-    <text x="26" y="140" fill="#d29922"># Inputs: none</text>
-    <text x="26" y="166" fill="#d29922"># Output: counter countdown</text>
+    <text x="26" y="114" fill="#d29922" xml:space="preserve">   1  while x &lt;&gt; 0</text>
+    <text x="26" y="140" fill="#d29922" xml:space="preserve">   2    decr x</text>
+    <text x="26" y="166" fill="#d29922" xml:space="preserve">   3  end</text>
 
     <text x="26" y="206" fill="#ff7b72">BAD</text>
-    <text x="26" y="232" fill="#ff7b72">Expected Do, found NewLine line: 5, column: 2</text>
-    <text x="26" y="258" fill="#ff7b72">Use -c -l for more details about the error.</text>
+    <text x="26" y="232" fill="#ff7b72">Expected Do, found NewLine line: 1, column: 13</text>
+    <text x="26" y="258" fill="#ff7b72">Use -l to check line numbers in the preprocessed source.</text>
     <text x="26" y="306" fill="#bc8cff">Completed in 00:00:00.0430093</text>
   </g>
 </svg>

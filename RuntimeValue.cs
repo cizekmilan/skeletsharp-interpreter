@@ -19,8 +19,6 @@ namespace SkeletSharp
     /// </summary>
     public struct RuntimeValue
     {
-        private static readonly Random Random = new Random();
-
         /// <summary>
         /// Typ uložené hodnoty.
         /// </summary>
@@ -42,12 +40,11 @@ namespace SkeletSharp
         }
 
         /// <summary>
-        /// Vytvoří náhodnou počáteční hodnotu pro nově zavedenou proměnnou.
+        /// Vytvoří náhodnou počáteční hodnotu od 1 do 999 včetně.
         /// </summary>
         public static RuntimeValue CreateRandom()
         {
-            lock (Random)
-                return new RuntimeValue((UInt32)Random.Next(1, 1000));
+            return new RuntimeValue((uint)Random.Shared.Next(1, 1000));
         }
 
         /// <summary>

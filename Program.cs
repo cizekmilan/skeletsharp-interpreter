@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 
 namespace SkeletSharp
 {
@@ -21,25 +20,26 @@ namespace SkeletSharp
         /// <summary>
         /// Zobrazí zdrojový kód po zpracování preprocesorem.
         /// </summary>
-        private static void DisplayPreprocessedSource(string input)
+        private static void DisplayPreprocessedSource(string preprocessedSource)
         {
-            Preprocessor preprocessor = new Preprocessor(input);
-            string preprocessedSource = preprocessor.Preprocessed;
-
             Console.ResetColor();
-            string[] lines = preprocessedSource.Split(new string[] { Environment.NewLine }, StringSplitOptions.None);
-            for (int i = 0; i < lines.Length; i++)
+            using var reader = new StringReader(preprocessedSource);
+            int lineNumber = 0;
+            while (reader.ReadLine() is string line)
             {
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("{0,4}  ", (i + 1));
+                Console.Write("{0,4}  ", ++lineNumber);
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine(lines[i]);
+                Console.WriteLine(line);
             }
 
             Console.ResetColor();
             Console.WriteLine();
-            Console.WriteLine("Press any key to continue...");
-            WaitForKeyIfInteractive();
+            if (!Console.IsInputRedirected)
+            {
+                Console.WriteLine("Press any key to continue...");
+                WaitForKeyIfInteractive();
+            }
             Console.WriteLine();
         }
 
@@ -71,7 +71,7 @@ namespace SkeletSharp
         private static void DisplayUsage()
         {
             Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine("Usage: {0} filename.skl [-c] [-d] [-l] ", AppDomain.CurrentDomain.FriendlyName);
+            Console.WriteLine("Usage: {0} filename.skl [-c] [-d] [-l]", AppDomain.CurrentDomain.FriendlyName);
             Console.WriteLine();
             Console.WriteLine("Optional arguments:");
             Console.WriteLine("  -c display comment lines during execution (including loops, may be slow)");
@@ -104,34 +104,24 @@ namespace SkeletSharp
                 Console.ResetColor();
                 result = false;
             }
-            if (args.Length != 1)
+            for (int i = 1; i < args.Length; i++)
             {
-                string[] allowedParams = new string[] { "-c", "-l", "-d" };
-                for (int i = 1; i < args.Length; i++)
+                switch (args[i])
                 {
-                    if (!allowedParams.Contains(args[i]))
-                    {
+                    case "-c": displayComments = true; break;
+                    case "-l": displaySource = true; break;
+                    case "-d": displayVariables = true; break;
+                    default:
                         Console.ForegroundColor = ConsoleColor.Yellow;
                         Console.WriteLine("Unknown argument " + args[i]);
                         Console.ResetColor();
-                        Console.WriteLine();
-
                         result = false;
-                    }
-                    else
-                    {
-                        if (args[i] == allowedParams[0])
-                            displayComments = true;
-                        if (args[i] == allowedParams[1])
-                            displaySource = true;
-                        if (args[i] == allowedParams[2])
-                            displayVariables = true;
-                    }
-
+                        break;
                 }
-                if (!result)
-                    DisplayUsage();
             }
+
+            if (!result)
+                DisplayUsage();
 
             return result;
         }
@@ -157,9 +147,8 @@ namespace SkeletSharp
             try
             {
                 string source = File.ReadAllText(fileName);
-                if (displaySource) DisplayPreprocessedSource(source);
-
                 interpreter = new Interpreter(source, displayComments);
+                if (displaySource) DisplayPreprocessedSource(interpreter.PreprocessedSource);
                 interpreter.Execute();
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine("OK");
@@ -172,7 +161,7 @@ namespace SkeletSharp
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine("BAD");
                 Console.WriteLine(exception.Message);
-                Console.WriteLine("Use -c -l for more details about the error.");
+                Console.WriteLine("Use -l to check line numbers in the preprocessed source.");
                 Console.ResetColor();
                 DisplayVariables(interpreter);
             }

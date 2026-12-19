@@ -1,26 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SkeletSharp
 {
     /// <summary>
-    /// Přepisuje rozšířenou syntaxi na základní příkazy skeletového jazyka.
+    /// Přepisuje rozšířenou syntaxi na základní příkazy jazyka WHILE.
     /// </summary>
     public class Preprocessor
     {
         private static readonly Regex IdentifierRegex = new Regex(
-            @"\b[a-zA-Z][a-zA-Z0-9]*\b",
-            RegexOptions.Compiled);
+            @"\b\p{L}[\p{L}\p{Nd}]*\b",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private static readonly Regex ClearCommandRegex = new Regex(
-            @"^\s*clear\s+([a-zA-Z][a-zA-Z0-9]*)\s*$",
-            RegexOptions.Compiled);
+            @"^\s*(?i:clear)\s+(\p{L}[\p{L}\p{Nd}]*)\s*$",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private static readonly Regex AssignCommandRegex = new Regex(
-            @"^\s*([a-zA-Z][a-zA-Z0-9]*)\s*=\s*([a-zA-Z][a-zA-Z0-9]*)\s*$",
-            RegexOptions.Compiled);
+            @"^\s*(\p{L}[\p{L}\p{Nd}]*)\s*=\s*(\p{L}[\p{L}\p{Nd}]*)\s*$",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private readonly string input;
         private string preprocessedSource;
@@ -39,34 +40,23 @@ namespace SkeletSharp
         }
 
         /// <summary>
-        /// Přepíše příkaz clear var na cyklus, který proměnnou vynuluje.
+        /// Přepíše clear a přiřazení jedním průchodem po řádcích.
         /// </summary>
-        private static string ReplaceClear(string source)
+        private string DoPreprocess()
         {
-            return RewriteLines(source, line =>
+            HashSet<string> usedVariableNames = CollectIdentifiers(input);
+            int generatedVariableCounter = 1;
+
+            return RewriteLines(input, line =>
             {
                 if (IsCommentLine(line))
                     return line;
 
                 Match match = ClearCommandRegex.Match(line);
-                return match.Success ? CreateClearCode(match.Groups[1].Value) : line;
-            });
-        }
+                if (match.Success)
+                    return CreateClearCode(match.Groups[1].Value);
 
-        /// <summary>
-        /// Přepíše přiřazení var1 = var2 na základní příkazy jazyka.
-        /// </summary>
-        private static string ReplaceAssign(string source)
-        {
-            HashSet<string> usedVariableNames = CollectIdentifiers(source);
-            int generatedVariableCounter = 1;
-
-            return RewriteLines(source, line =>
-            {
-                if (IsCommentLine(line))
-                    return line;
-
-                Match match = AssignCommandRegex.Match(line);
+                match = AssignCommandRegex.Match(line);
                 return match.Success
                     ? CreateAssignCode(
                         match.Groups[1].Value,
@@ -118,17 +108,17 @@ namespace SkeletSharp
         /// </summary>
         private static string RewriteLines(string source, Func<string, string> rewriteLine)
         {
-            string[] lines = source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            using var reader = new StringReader(source);
             StringBuilder result = new StringBuilder();
 
-            foreach (string line in lines)
-                result.AppendLine(rewriteLine(line));
+            while (reader.ReadLine() is string line)
+                result.AppendLine(rewriteLine(line).ReplaceLineEndings());
 
             return result.ToString();
         }
 
         /// <summary>
-        /// Vytvoří základní skeletový kód pro vynulování proměnné.
+        /// Vytvoří kód v jazyce WHILE pro vynulování proměnné.
         /// </summary>
         private static string CreateClearCode(string variableName)
         {
@@ -140,7 +130,7 @@ namespace SkeletSharp
         }
 
         /// <summary>
-        /// Vytvoří základní skeletový kód pro kopii hodnoty mezi proměnnými.
+        /// Vytvoří kód v jazyce WHILE pro kopii hodnoty mezi proměnnými.
         /// </summary>
         private static string CreateAssignCode(string leftVariableName, string rightVariableName, string helperVariableName)
         {
@@ -195,14 +185,6 @@ namespace SkeletSharp
                     decr {{helperVariableName}}
                 end
                 """;
-        }
-
-        /// <summary>
-        /// Provede všechny podporované preprocesorové přepisy.
-        /// </summary>
-        private string DoPreprocess()
-        {
-            return ReplaceClear(ReplaceAssign(input));
         }
     }
 }

@@ -4,7 +4,7 @@ using System.Globalization;
 namespace SkeletSharp
 {
     /// <summary>
-    /// Převádí zdrojový text skeletového jazyka na tokeny.
+    /// Převádí zdrojový text jazyka WHILE na tokeny.
     /// </summary>
     public class Lexer
     {
@@ -56,102 +56,92 @@ namespace SkeletSharp
         /// </summary>
         public void MoveTo(SourcePosition position)
         {
+            if (position.Pointer < 0 || position.Pointer > source.Length)
+                throw new ArgumentOutOfRangeException(nameof(position));
+
             sourcePosition = position;
+            LastChar = position.Pointer == source.Length ? '\0' : source[position.Pointer];
         }
 
-        /// <summary>
-        /// Načte další znak a aktualizuje řádek/sloupec.
-        /// </summary>
-        private char ReadNextChar()
+        private void ReadNextChar()
         {
-            sourcePosition = new SourcePosition(sourcePosition.Pointer + 1, sourcePosition.Line, sourcePosition.Column + 1);
-
-            if (sourcePosition.Pointer >= source.Length)
-                return LastChar = (char)0;
-
-            LastChar = source[sourcePosition.Pointer];
-            if (LastChar == '\n')
-                sourcePosition = new SourcePosition(sourcePosition.Pointer, sourcePosition.Line + 1, 1);
-
-            return LastChar;
+            int next = sourcePosition.Pointer + 1;
+            bool newline = LastChar == '\n' || (LastChar == '\r' && (next == source.Length || source[next] != '\n'));
+            MoveTo(new SourcePosition(next, sourcePosition.Line + (newline ? 1 : 0),
+                newline ? 1 : sourcePosition.Column + 1));
         }
 
         /// <summary>
-        /// Vrátí další token ze zdrojového textu.
+        /// Vrátí další token a uloží pozici jeho prvního znaku.
         /// </summary>
         public Token GetToken()
         {
-            while (LastChar == ' ' || LastChar == '\t' || LastChar == '\r')
+            while (LastChar is ' ' or '\t')
                 ReadNextChar();
 
             TokenPosition = sourcePosition;
+            int start = sourcePosition.Pointer;
+            if (start == source.Length)
+                return Token.EndOfFile;
 
-            if (char.IsLetter(LastChar) || LastChar == '#')
+            if (LastChar == '#')
             {
-                Identifier = LastChar.ToString();
+                while (sourcePosition.Pointer < source.Length && LastChar is not ('\r' or '\n'))
+                    ReadNextChar();
+
+                CommentText = source[start..sourcePosition.Pointer];
+                return Token.Comment;
+            }
+
+            if (char.IsLetter(LastChar))
+            {
                 IdentifierPosition = sourcePosition;
+                while (char.IsLetterOrDigit(LastChar))
+                    ReadNextChar();
 
-                // Identifikátor končí prvním znakem, který už není písmeno ani číslice.
-                while (char.IsLetterOrDigit(ReadNextChar()))
-                    Identifier += LastChar;
-
-                switch (Identifier.ToUpperInvariant())
+                Identifier = source[start..sourcePosition.Pointer];
+                return Identifier.ToUpperInvariant() switch
                 {
-                    case "INCR": return Token.Increment;
-                    case "DECR": return Token.Decrement;
-                    case "INPUT": return Token.Input;
-                    case "OUTPUT": return Token.Output;
-                    case "WHILE": return Token.While;
-                    case "DO": return Token.Do;
-                    case "END": return Token.End;
-                    case "#":
-                        CommentText = "#";
-                        // Komentář se čte až do konce řádku nebo souboru.
-                        while (LastChar != '\n' && LastChar != (char)0)
-                        {
-                            CommentText += LastChar;
-                            ReadNextChar();
-                        }
-                        return Token.Comment;
-                    default:
-                        return Token.Identifier;
-                }
+                    "INCR" => Token.Increment,
+                    "DECR" => Token.Decrement,
+                    "INPUT" => Token.Input,
+                    "OUTPUT" => Token.Output,
+                    "WHILE" => Token.While,
+                    "DO" => Token.Do,
+                    "END" => Token.End,
+                    _ => Token.Identifier
+                };
             }
 
             if (char.IsDigit(LastChar))
             {
-                string number = string.Empty;
-                // Číselný literál je souvislá posloupnost číslic.
-                do
-                {
-                    number += LastChar;
-                }
-                while (char.IsDigit(ReadNextChar()));
-
-                if (!UInt32.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint parsedValue))
-                    throw new SkeletonSyntaxException("ERROR while parsing number", TokenPosition);
-
-                LiteralValue = new RuntimeValue(parsedValue);
-                return LiteralValue.IntegerValue == 0 ? Token.Zero : Token.Number;
-            }
-
-            Token token = Token.Unknown;
-            switch (LastChar)
-            {
-                case '\n':
-                    token = Token.NewLine;
-                    break;
-                case '<':
+                while (char.IsDigit(LastChar))
                     ReadNextChar();
-                    if (LastChar == '>')
-                        token = Token.NotEqual;
-                    break;
-                case (char)0:
-                    return Token.EndOfFile;
+
+                var number = source.AsSpan(start, sourcePosition.Pointer - start);
+                if (!uint.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out uint value))
+                    throw new SkeletonSyntaxException("Invalid unsigned integer.", TokenPosition);
+
+                LiteralValue = new RuntimeValue(value);
+                return value == 0 ? Token.Zero : Token.Number;
             }
 
+            char first = LastChar;
             ReadNextChar();
-            return token;
+            if (first is '\r' or '\n')
+            {
+                if (first == '\r' && LastChar == '\n')
+                    ReadNextChar();
+                return Token.NewLine;
+            }
+
+            if (first == '<' && LastChar == '>')
+            {
+                ReadNextChar();
+                return Token.NotEqual;
+            }
+
+            return Token.Unknown;
         }
     }
 }

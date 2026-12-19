@@ -56,6 +56,28 @@ public class LexerTests
         Assert.Equal(Token.Input, lexer.GetToken());
     }
 
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\n")]
+    [InlineData("\r")]
+    public void GetToken_TracksCommentAndNextLine(string newline)
+    {
+        var lexer = new Lexer("#comment" + newline + "  input x");
+        Assert.Equal(Token.Comment, lexer.GetToken());
+        Assert.Equal("#comment", lexer.CommentText);
+        Assert.Equal(Token.NewLine, lexer.GetToken());
+        Assert.Equal(Token.Input, lexer.GetToken());
+        Assert.Equal((2, 3), (lexer.TokenPosition.Line, lexer.TokenPosition.Column));
+    }
+
+    [Fact]
+    public void GetToken_InvalidOperatorPreservesNextToken()
+    {
+        var lexer = new Lexer("<x");
+        Assert.Equal(Token.Unknown, lexer.GetToken());
+        Assert.Equal(Token.Identifier, lexer.GetToken());
+    }
+
     [Fact]
     public void GetToken_ReturnsEndOfFileForEmptySource()
     {

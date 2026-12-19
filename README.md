@@ -40,13 +40,15 @@ while variable <> 0 do
 end
 ```
 
-Variables store non-negative integer values.
+Write one command per line. Keywords ignore case. Variable names are case-sensitive and start with a letter followed by letters or digits. The commands `input`, `output`, `incr`, and `decr` accept multiple names, processed from left to right. For example, `input x y` reads two separate lines.
 
-If a variable is used before it is explicitly assigned or read from input, the interpreter creates it automatically with a random initial value. Initialize variables with `clear`, assignment, or `input` for reproducible results.
+Variables store integers from 0 to 4,294,967,295. At those limits, `decr` leaves zero unchanged and `incr` leaves the maximum unchanged. A loop checks its variable before every iteration, so a zero value skips the body entirely.
+
+On first use in `incr`, `decr`, or `while`, a new variable receives a random value from 1 to 999 before the operation runs. For reproducible results, use `input`, `clear`, or assignment from an initialized variable. Reading an unknown variable with `output` raises a runtime error.
 
 ## Comments
 
-Comment lines start with `#`:
+Place comments on their own lines. The space after `#` is optional.
 
 ```text
 # this is a comment
@@ -105,7 +107,7 @@ end
 output result
 ```
 
-Although the program uses assignment, the interpreter ultimately executes only the core operations after preprocessing.
+For inputs 2 and 3, the loop increments `result` three times. The program prints `result: 5` and preserves both inputs.
 
 # 🧩 Demo Programs
 
@@ -150,7 +152,7 @@ There is currently no `include` mechanism, so modules are examples of reusable b
 ├── SourcePosition.cs              # Source location tracking
 ├── SkeletonException.cs           # Custom syntax/runtime exceptions
 ├── Token.cs                       # Token definitions
-├── WhileLoopContext.cs            # Runtime while-loop state
+├── Parser.cs                      # Validates syntax and pairs while/end instructions
 ├── Program.cs                     # Console application entry point
 │
 ├── docs/                          # README console screenshots
@@ -171,6 +173,7 @@ There is currently no `include` mechanism, so modules are examples of reusable b
 │   ├── RuntimeValueTests.cs
 │   └── InterpreterTests.cs
 │
+├── global.json                    # Test runner selection
 ├── SkeletSharp.csproj
 └── SkeletSharp.sln
 ```
@@ -179,7 +182,7 @@ There is currently no `include` mechanism, so modules are examples of reusable b
 
 * .NET 10 SDK
 * Windows, Linux, or macOS supported by the .NET SDK
-* Visual Studio 2026 or another editor with .NET support
+* Optional editor with .NET support, such as Visual Studio 2026
 
 The project has no runtime NuGet dependencies.
 
@@ -190,7 +193,7 @@ The test project uses `xunit.v3` with Microsoft.Testing.Platform. The repository
 From the repository root:
 
 ```powershell
-dotnet restore
+dotnet restore SkeletSharp.sln
 dotnet build SkeletSharp.sln
 ```
 
@@ -230,6 +233,8 @@ Options:
 | `-l` | display preprocessed source code before execution |
 | `-d` | display all variables after execution |
 
+The parser checks the entire program before executing any instruction, including the bodies of skipped loops. Error locations use one-based lines and columns in the **preprocessed source**. Use `-l` to see those line numbers after `clear` and assignments expand.
+
 ## Exit Codes
 
 | Code | Meaning |
@@ -256,7 +261,7 @@ Run all tests:
 dotnet test SkeletSharp.sln
 ```
 
-The test suite currently covers:
+The test suite covers all 11 top-level demo programs, including zero and comparison cases. It also checks the following behavior.
 
 * preprocessor expansion
 * lexer tokenization
@@ -273,7 +278,6 @@ Known limitations:
 * The theoretical model assumes unbounded natural numbers, while this implementation uses `UInt32`.
 * Variables used before explicit initialization receive random values, which is useful for demonstration but not ideal for deterministic programming.
 * The interpreter currently reads from and writes to `Console` directly.
-* There is no parser or AST layer; execution works directly over the token stream.
 * There is no `include` mechanism for module files.
 * Error messages are in English, while code comments are currently Czech.
 * Division and modulo demos expect a divisor greater than zero.
@@ -293,4 +297,4 @@ Current status:
 
 # License
 
-Educational project intended for study and demonstration purposes.
+SkeletSharp is distributed under the [MIT License](LICENSE).
