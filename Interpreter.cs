@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 
 namespace SkeletSharp
@@ -78,19 +79,18 @@ namespace SkeletSharp
                         index = instruction.Jump;
                         break;
                     case Token.Increment:
-                        uint value = GetOrInitialize(name);
-                        if (value < uint.MaxValue)
-                            SetVariable(name, new RuntimeValue(value + 1));
+                        SetVariable(name, new RuntimeValue(GetOrInitialize(name) + 1));
                         break;
                     case Token.Decrement:
-                        uint previous = GetOrInitialize(name);
+                        BigInteger previous = GetOrInitialize(name);
                         if (previous > 0)
                             SetVariable(name, new RuntimeValue(previous - 1));
                         break;
                     case Token.Input:
                         Console.Write(name + ": ");
-                        if (!uint.TryParse(Console.ReadLine(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint input))
-                            throw new SkeletonRuntimeException($"Expected an integer from 0 to 4294967295 for '{name}'.", instruction.Position);
+                        if (!BigInteger.TryParse(Console.ReadLine(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var input)
+                            || input.Sign < 0)
+                            throw new SkeletonRuntimeException($"Expected a non-negative integer for '{name}'.", instruction.Position);
                         SetVariable(name, new RuntimeValue(input));
                         break;
                     case Token.Output:
@@ -113,7 +113,7 @@ namespace SkeletSharp
         /// <summary>
         /// Náhodná inicializace se provede jen při prvním použití v incr, decr nebo while.
         /// </summary>
-        private uint GetOrInitialize(string name)
+        private BigInteger GetOrInitialize(string name)
         {
             if (!variables.TryGetValue(name, out RuntimeValue value))
             {

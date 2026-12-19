@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Numerics;
 
 namespace SkeletSharp
 {
@@ -27,12 +28,20 @@ namespace SkeletSharp
         /// <summary>
         /// Číselná hodnota proměnné.
         /// </summary>
-        public UInt32 IntegerValue { get; set; }
+        public BigInteger IntegerValue
+        {
+            get;
+            set
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(value);
+                field = value;
+            }
+        }
 
         /// <summary>
         /// Vytvoří hodnotu z konkrétního nezáporného celého čísla.
         /// </summary>
-        public RuntimeValue(UInt32 integerValue)
+        public RuntimeValue(BigInteger integerValue)
             : this()
         {
             Type = RuntimeValueType.Integer;
@@ -44,7 +53,7 @@ namespace SkeletSharp
         /// </summary>
         public static RuntimeValue CreateRandom()
         {
-            return new RuntimeValue((uint)Random.Shared.Next(1, 1000));
+            return new RuntimeValue(Random.Shared.Next(1, 1000));
         }
 
         /// <summary>
@@ -53,10 +62,10 @@ namespace SkeletSharp
         public RuntimeValue Compare(RuntimeValue other, Token comparisonOperator)
         {
             if (comparisonOperator == Token.Equal)
-                return new RuntimeValue(IntegerValue == other.IntegerValue ? (UInt32)1 : 0);
+                return new RuntimeValue(IntegerValue == other.IntegerValue ? 1 : 0);
 
             if (comparisonOperator == Token.NotEqual)
-                return new RuntimeValue(IntegerValue == other.IntegerValue ? (UInt32)0 : 1);
+                return new RuntimeValue(IntegerValue == other.IntegerValue ? 0 : 1);
 
             throw new SkeletonRuntimeException("Unknown comparison operator.");
         }

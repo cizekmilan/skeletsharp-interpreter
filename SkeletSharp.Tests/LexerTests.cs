@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace SkeletSharp.Tests;
 
 public class LexerTests
@@ -34,7 +36,15 @@ public class LexerTests
 
         Assert.Equal(Token.Zero, lexer.GetToken());
         Assert.Equal(Token.Number, lexer.GetToken());
-        Assert.Equal((uint)42, lexer.LiteralValue.IntegerValue);
+        Assert.Equal(new BigInteger(42), lexer.LiteralValue.IntegerValue);
+    }
+
+    [Fact]
+    public void GetToken_ReadsNumberBeyondUInt64()
+    {
+        var lexer = new Lexer("18446744073709551616");
+        Assert.Equal(Token.Number, lexer.GetToken());
+        Assert.Equal(BigInteger.One << 64, lexer.LiteralValue.IntegerValue);
     }
 
     [Fact]

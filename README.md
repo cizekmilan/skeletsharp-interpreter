@@ -8,7 +8,7 @@ SkeletSharp uses three core operations – increment (`incr`), decrement (`decr`
 
 The interpreter adds `input` and `output` for console interaction. A preprocessor expands `clear` and assignment into the three core operations.
 
-A WHILE language over natural numbers is a classic model of computation. Given unbounded natural numbers and execution time, it can compute the same partial functions as a Turing machine. SkeletSharp uses `UInt32` values, so its range is finite.
+A WHILE language over natural numbers is a classic model of computation. Given unbounded natural numbers and execution time, it can compute the same partial functions as a Turing machine. SkeletSharp represents natural numbers (including zero) with `System.Numerics.BigInteger`, which is part of .NET.
 
 The examples show how to build arithmetic and comparisons from the core operations.
 
@@ -42,7 +42,15 @@ end
 
 Write one command per line. Keywords ignore case. Variable names are case-sensitive and start with a letter followed by letters or digits. The commands `input`, `output`, `incr`, and `decr` accept multiple names, processed from left to right. For example, `input x y` reads two separate lines.
 
-Variables store integers from 0 to 4,294,967,295. At those limits, `decr` leaves zero unchanged and `incr` leaves the maximum unchanged. A loop checks its variable before every iteration, so a zero value skips the body entirely.
+Variables store non-negative integers with arbitrary precision. The interpreter rejects negative input. The `decr` command leaves zero unchanged, and `incr` can grow a value beyond the 32-bit and 64-bit ranges. A loop checks its variable before every iteration, so a zero value skips the body entirely.
+
+For example, enter `18446744073709551615` (the largest unsigned 64-bit integer) when this program prompts for `x`. It prints `x: 18446744073709551616`.
+
+```text
+input x
+incr x
+output x
+```
 
 On first use in `incr`, `decr`, or `while`, a new variable receives a random value from 1 to 999 before the operation runs. For reproducible results, use `input`, `clear`, or assignment from an initialized variable. Reading an unknown variable with `output` raises a runtime error.
 
@@ -265,6 +273,7 @@ The test suite covers all 11 top-level demo programs, including zero and compari
 
 * preprocessor expansion
 * lexer tokenization
+* arbitrary-precision input, arithmetic, output, and rejection of negative values
 * runtime value comparison
 * interpreter execution
 * console I/O behavior
@@ -275,7 +284,7 @@ The test suite covers all 11 top-level demo programs, including zero and compari
 
 Known limitations:
 
-* The theoretical model assumes unbounded natural numbers, while this implementation uses `UInt32`.
+* Available memory and .NET runtime limits constrain the size of a `BigInteger`. Loop-based operations can take a long time even when a value fits easily in memory. For example, `clear x` performs one billion decrements when `x` holds one billion.
 * Variables used before explicit initialization receive random values, which is useful for demonstration but not ideal for deterministic programming.
 * The interpreter currently reads from and writes to `Console` directly.
 * There is no `include` mechanism for module files.

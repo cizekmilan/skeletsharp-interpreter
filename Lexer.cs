@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Numerics;
 
 namespace SkeletSharp
 {
@@ -119,7 +120,7 @@ namespace SkeletSharp
                     ReadNextChar();
 
                 var number = source.AsSpan(start, sourcePosition.Pointer - start);
-                if (!uint.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out uint value))
+                if (!BigInteger.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
                     throw new SkeletonSyntaxException("Invalid unsigned integer.", TokenPosition);
 
                 LiteralValue = new RuntimeValue(value);

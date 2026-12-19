@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Globalization;
 
 namespace SkeletSharp.Tests;
@@ -146,14 +147,14 @@ public class InterpreterTests
     }
 
     [Fact]
-    public void Execute_SaturatesAtBothBounds()
+    public void Execute_IncrementsPastUInt32MaxValueAndKeepsZeroAtLowerBound()
     {
         var interpreter = new Interpreter("incr high\ndecr low", false);
         interpreter.SetVariable("high", new RuntimeValue(uint.MaxValue));
         interpreter.SetVariable("low", new RuntimeValue(0));
         interpreter.Execute();
-        Assert.Equal(uint.MaxValue, interpreter.GetVariable("high").IntegerValue);
-        Assert.Equal(0u, interpreter.GetVariable("low").IntegerValue);
+        Assert.Equal(BigInteger.One << 32, interpreter.GetVariable("high").IntegerValue);
+        Assert.Equal(BigInteger.Zero, interpreter.GetVariable("low").IntegerValue);
     }
 
     [Fact]
@@ -165,8 +166,18 @@ public class InterpreterTests
     }
 
     [Theory]
+    [InlineData("4294967296", "4294967297")]
+    [InlineData("18446744073709551615", "18446744073709551616")]
+    [InlineData("9999999999999999999999999999999999999999", "10000000000000000000000000000000000000000")]
+    public void Execute_RoundTripsLargeValues(string input, string incremented)
+    {
+        string output = ExecuteWithConsole("input x\nincr x\noutput x\ndecr x\noutput x", input);
+        Assert.Equal($"x: x: {incremented}\nx: {input}\n", output.ReplaceLineEndings("\n"));
+    }
+
+    [Theory]
     [InlineData("-1")]
-    [InlineData("4294967296")]
+    [InlineData("-18446744073709551616")]
     [InlineData("text")]
     [InlineData("")]
     public void Execute_RejectsInvalidOrMissingInput(string input)
@@ -182,7 +193,7 @@ public class InterpreterTests
         var interpreter = new Interpreter("incr x\nend", false);
         interpreter.SetVariable("x", new RuntimeValue(1));
         Assert.Throws<SkeletonSyntaxException>(interpreter.Execute);
-        Assert.Equal(1u, interpreter.GetVariable("x").IntegerValue);
+        Assert.Equal(BigInteger.One, interpreter.GetVariable("x").IntegerValue);
     }
 
     [Fact]
